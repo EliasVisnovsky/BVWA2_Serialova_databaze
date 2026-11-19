@@ -12,15 +12,31 @@ $uzivatel = prihlaseny_uzivatel($pdo);
 // Render the page header with title and navigation state
 hlavicka('Katalog seriálů', $uzivatel, 'katalog');
 ?>
-
-<!-- STYLY JEN PRO GSAP ANIMACI -->
 <style>
-    /* Hero Text Animation Styles */
-    .brutal-hero { overflow: hidden; width: 100%; height: 100vh; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; background-color: #0d0f12; position: relative; z-index: 50; padding: 12vw 4vw 6vw 4vw; }
-    .hero-content { display: flex; flex-direction: column; align-items: flex-start; z-index: 2; }
-    .brutal-text-wrapper { overflow: hidden; line-height: 0.85; padding-bottom: 2vh; }
-    .brutal-line { font-size: clamp(60px, 12vw, 250px); font-weight: 900; text-transform: uppercase; margin: 0; letter-spacing: -0.03em; white-space: nowrap; color: #ffffff; display: flex; }
-    .char { display: inline-block; will-change: transform; }
+    /* Hero Section Styles*/
+    .brutal-hero { 
+        overflow: hidden; 
+        width: 100%; 
+        height: 100vh; 
+        display: flex; 
+        justify-content: center; 
+        align-items: center; 
+        background-color: #000000;
+        position: relative; 
+        z-index: 50; 
+        padding: 130px 4vw 4vw 4vw; 
+    }
+    .hero-content { 
+        width: 100%; 
+        height: 100%; 
+        z-index: 2; 
+    }
+    .hero-ascii-gif {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+    }
 
     /* Parallax Scroll Animation Styles (TOP 5 Section) */
     .hero-wrapper { width: 100%; height: 100vh; position: relative; overflow: hidden; z-index: 10; background-color: #000; }
@@ -40,23 +56,18 @@ hlavicka('Katalog seriálů', $uzivatel, 'katalog');
     .show-row.active .show-num, .show-row.active .show-name { opacity: 1; transition: opacity 0.3s ease; }
 
     @media (max-width: 600px) {
-        .brutal-hero { padding: 30vw 6vw 12vw; }
-        .brutal-line { font-size: clamp(45px, 15vw, 100px); }
+        .brutal-hero { padding: 130px 0 0 0; } /* Na mobilu přes celou šířku bez bočních okrajů */
         .shows-stack { top: 160px; }
         .show-row { padding: 12px 0; }
     }
 </style>
 
-<!-- 1. ÚVODNÍ VELKÝ TEXT -->
 <section class="brutal-hero" id="brutal-hero">
     <div class="hero-content">
-        <div class="brutal-text-wrapper"><h1 class="brutal-line">ONLY</h1></div>
-        <div class="brutal-text-wrapper"><h1 class="brutal-line">THE BEST</h1></div>
-        <div class="brutal-text-wrapper"><h1 class="brutal-line">STORIES.</h1></div>
+        <img src="images/ascii.gif" alt="ASCII Art" class="hero-ascii-gif">
     </div>
 </section>
 
-<!-- 2. ANIMOVANÝ SCROLL TOP 5 -->
 <div class="hero-wrapper" id="hero-wrapper">
     <div class="backdrop-container" id="backdrop-container"><div class="vignette-overlay"></div></div>
     <main>
@@ -65,10 +76,9 @@ hlavicka('Katalog seriálů', $uzivatel, 'katalog');
     </main>
 </div>
 
-<!-- 3. SEKCE EXPLORE -->
-<section class="relative z-20 bg-epilogBg min-h-screen pt-24 pb-40 px-[4vw] shadow-[0_-30px_60px_rgba(0,0,0,0.5)]" id="explore-section" x-data="exploreApp()">
+<section class="relative z-20 bg-epilogBg min-h-screen pt-24 pb-40 px-[4vw] shadow-[0_-30px_60px_rgba(0,0,0,0.5)] explore-section" id="explore-section" x-data="exploreApp()">
     
-    <h2 class="text-[clamp(60px,10vw,150px)] font-black tracking-tighter uppercase leading-none mb-12">EXPLORE</h2>
+    <h2 class="text-[clamp(60px,10vw,150px)] font-black tracking-tighter uppercase leading-none mb-12 explore-title">EXPLORE</h2>
     
     <!-- Filter Controls Bar -->
     <div class="flex flex-wrap items-center gap-5 sm:gap-8 mb-16 text-sm filters-bar">
@@ -123,18 +133,14 @@ hlavicka('Katalog seriálů', $uzivatel, 'katalog');
 
 <!-- JavaScript for GSAP Animations and Alpine.js Data Fetching -->
 <script>
-    // Split brutal hero header text into individual characters for stagger animation
-    document.querySelectorAll('.brutal-line').forEach(line => {
-        line.innerHTML = line.textContent.split('').map(char => char === ' ' ? `<span class="char" style="width: 0.25em;">&nbsp;</span>` : `<span class="char">${char}</span>`).join('');
+    gsap.from(".hero-ascii-gif", { opacity: 0, duration: 0.5, ease: "power2.out" });
+    gsap.from(".nav-element", { opacity: 0, duration: 0.4, ease: "power2.out" });
+
+    gsap.to(".hero-content", { 
+        scrollTrigger: { trigger: "#brutal-hero", start: "top top", end: "bottom top", scrub: true }, 
+        y: -100, 
+        opacity: 0 
     });
-    if (document.querySelector('.char')) {
-        gsap.set(".char", { y: "150%", skewY: 8 });
-        gsap.timeline()
-            .to(".char", { y: "0%", skewY: 0, duration: 1.2, stagger: 0.04, ease: "expo.out", delay: 0.2 })
-            .from(".nav-element", { y: -30, opacity: 0, duration: 1, ease: "power3.out" }, "-=1");
-        
-        gsap.to(".hero-content", { scrollTrigger: { trigger: "#brutal-hero", start: "top top", end: "bottom top", scrub: true }, y: -150, opacity: 0 });
-    }
 
     // Static dataset for the interactive TOP 5 scroll section
     const TOP_SHOWS = [
@@ -160,8 +166,6 @@ hlavicka('Katalog seriálů', $uzivatel, 'katalog');
         // Generate stacked list rows for TOP 5 shows
         TOP_SHOWS.forEach((show, idx) => {
             const wrapper = document.createElement('div'); wrapper.className = `show-row-wrapper ${idx === 0 ? 'active-slot gsap-row' : 'gsap-row'}`; wrapper.id = `row-wrapper-${idx}`;
-            
-            wrapper.innerHTML = `<div class="show-row-inner"><div class="show-row ${idx === 0 ? 'active' : 'inactive'}" id="row-${idx}"><div class="flex items-baseline gap-2 sm:gap-6 w-full"><span class="show-num font-black text-xl sm:text-[clamp(22px,3vw,42px)] text-white shrink-0">${show.num}</span><span class="show-name font-black text-3xl sm:text-[clamp(36px,5.2vw,85px)] uppercase text-white truncate"><?= h($show['title'] ?? '') ?></span></div></div></div>`;
             
             wrapper.innerHTML = `<div class="show-row-inner"><div class="show-row ${idx === 0 ? 'active' : 'inactive'}" id="row-${idx}"><div class="flex items-baseline gap-2 sm:gap-6 w-full"><span class="show-num font-black text-xl sm:text-[clamp(22px,3vw,42px)] text-white shrink-0">${show.num}</span><span class="show-name font-black text-3xl sm:text-[clamp(36px,5.2vw,85px)] uppercase text-white">${show.title}</span></div></div></div>`;
 
