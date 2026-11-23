@@ -4,8 +4,8 @@ declare(strict_types=1);
 /**
  * Hromadné oznámení (jen pro administrátora): jedna zpráva všem ostatním uživatelům, např. o odstávce.
  *
- * Schéma ukládá zprávu pro každého příjemce zvlášť (zpravy.prijemce_id), takže se pro každého
- * Příjemci si oznámení přečtou na zpravy.php; počet nepřečtených je vidět v navigaci.
+ * Schéma ukládá zprávu pro každého příjemce zvlášť (zpravy.prijemce_id), takže ji každý může
+ * smazat jen ze své schránky. Příjemci si oznámení přečtou na zpravy.php; počet nepřečtených je vidět v navigaci.
  *
  * Oprávnění se ověřuje na serveru (role z DB, ne z formuláře), odeslání chrání CSRF token.
  */

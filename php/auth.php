@@ -88,7 +88,7 @@ function vyzaduj_prihlaseni(PDO $pdo): array
 /** Povolí jen odkazy na vlastní stránky aplikace (ochrana proti open redirect). */
 function bezpecny_navrat(?string $cil, string $vychozi): string
 {
-    if ($cil !== null && preg_match('~^(index|serial|profil)\.php(\?[A-Za-z0-9=&_%.\-]*)?(#[A-Za-z0-9_\-]*)?$~', $cil)) {
+    if ($cil !== null && preg_match('~^(index|serial|profil|profil_uprava|profil_prihlaseni|zpravy|admin_oznameni)\.php(\?[A-Za-z0-9=&_%.\-]*)?(#[A-Za-z0-9_\-]*)?$~', $cil)) {
         return $cil;
     }
     return $vychozi;

@@ -203,7 +203,7 @@ function hlavicka(string $titulek, ?array $uzivatel, string $aktivni = ''): void
                     if (!this.searchQuery.trim()) { this.searchResults = []; this.searchStatus = ''; return; }
                     this.searchStatus = 'SEARCHING...';
                     try {
-                        const response = await fetch(`https://api.tvmaze.com/search/shows?q=${this.searchQuery}`);
+                        const response = await fetch(`https://api.tvmaze.com/search/shows?q=${encodeURIComponent(this.searchQuery.trim())}`);
                         this.searchResults = await response.json();
                         this.searchStatus = this.searchResults.length === 0 ? 'NOTHING FOUND.' : '';
                     } catch (error) { this.searchStatus = 'API CONNECTION ERROR.'; }

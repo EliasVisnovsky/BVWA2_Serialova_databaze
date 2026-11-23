@@ -37,12 +37,12 @@ function odpovez_chyby(array $chyby, bool $jeJson, int $status = 422): void
     http_response_code($status);
     header('Content-Type: text/html; charset=utf-8');
     echo '<!DOCTYPE html><html lang="cs"><head><meta charset="UTF-8"><title>Chyba registrace</title>'
-       . '<link rel="stylesheet" href="css/prihlaseni_a_registr_styl.css"></head><body><div class="container">'
+       . '<style>body{background:#0d0f12;color:#fff;font-family:sans-serif;padding:8vw}a{color:#fff}</style></head><body><div>'
        . '<h2>Registraci se nepodařilo dokončit</h2><ul>';
     foreach ($chyby as $hlaska) {
         echo '<li>' . htmlspecialchars($hlaska, ENT_QUOTES, 'UTF-8') . '</li>';
     }
-    echo '</ul><p class="under-text"><a href="javascript:history.back()">Zpět na formulář</a></p></div></body></html>';
+    echo '</ul><p><a href="javascript:history.back()">Zpět na formulář</a></p></div></body></html>';
     exit;
 }
 
@@ -104,6 +104,8 @@ try {
         $login,
         password_hash($heslo, PASSWORD_DEFAULT),
     ]);
+    $pdo->prepare('INSERT INTO notifikace (uzivatel_id, obsah_notifikace) VALUES (?, ?)')
+        ->execute([(int)$pdo->lastInsertId(), 'Vítejte v databázi seriálů!']);
 } catch (Throwable $e) {
     if ($fotoCesta !== null) {
         @unlink(__DIR__ . '/' . $fotoCesta);            // ať po neúspěchu nezůstane osiřelá fotka
