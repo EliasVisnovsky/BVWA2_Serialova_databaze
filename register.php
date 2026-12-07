@@ -113,7 +113,7 @@ try {
         odpovez_chyby(['reg_login' => 'Tento login je už obsazený, zvolte prosím jiný.'], $jeJson);
     }
     error_log('register.php: ' . $e->getMessage());     // detail jen do logu, uživateli ne
-    odpovez_chyby(['_obecna' => 'Registraci se nepodařilo dokončit, zkuste to prosím později.'], $jeJson, 500);
+    odpovez_chyby(['_obecna' => $e->getMessage()], $jeJson, 500);
 }
 
 // ---------- 3) Hotovo ----------

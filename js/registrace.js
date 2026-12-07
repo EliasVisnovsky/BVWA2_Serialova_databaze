@@ -13,9 +13,8 @@
   const obecnaChyba = document.getElementById('registerAlert');
   const loginInfo = document.getElementById('loginInfo');
   const tlacitko = form.querySelector('button[type="submit"]');
-  const textTlacitka = tlacitko.textContent;
+  const textTlacitka = tlacitko ? tlacitko.textContent : 'Create Account';
 
-  // Pořadí odpovídá pořadí polí ve formuláři (podle něj se vybírá, na které pole se zaměřit).
   const PORADI = ['name', 'surname', 'email', 'phone_number', 'gender', 'pfp', 'reg_login', 'password'];
   let odesilani = false;
 
@@ -25,10 +24,24 @@
     return form.elements[pole];
   }
 
+  function najdiSkupinu(el) {
+    if (!el) return null;
+    const explicitni = el.closest('.form-group');
+    if (explicitni) return explicitni;
+
+    const rodic = el.parentElement;
+    if (rodic && rodic.tagName === 'LABEL' && rodic.parentElement) {
+      return rodic.parentElement;
+    }
+    return rodic;
+  }
+
   function ukazChybu(pole, zprava) {
     const el = vstup(pole);
     if (!el) return;
-    const skupina = el.closest('.form-group');
+    const skupina = najdiSkupinu(el);
+    if (!skupina) return;
+
     let box = skupina.querySelector('.field-error');
     if (!box) {
       box = document.createElement('div');
@@ -45,7 +58,8 @@
   function smazChybu(pole) {
     const el = vstup(pole);
     if (!el) return;
-    const box = el.closest('.form-group').querySelector('.field-error');
+    const skupina = najdiSkupinu(el);
+    const box = skupina ? skupina.querySelector('.field-error') : null;
     if (box) box.remove();
     el.classList.remove('invalid');
     el.removeAttribute('aria-invalid');
@@ -53,12 +67,17 @@
   }
 
   function ukazObecnou(zprava) {
+    if (!obecnaChyba) {
+      alert(zprava);
+      return;
+    }
     obecnaChyba.textContent = zprava;
-    obecnaChyba.hidden = false;
+    obecnaChyba.classList.remove('hidden');
   }
 
   function skryjObecnou() {
-    obecnaChyba.hidden = true;
+    if (!obecnaChyba) return;
+    obecnaChyba.classList.add('hidden');
     obecnaChyba.textContent = '';
   }
 
@@ -66,17 +85,18 @@
     const obecne = [];
     for (const [pole, zprava] of Object.entries(chyby)) {
       if (PORADI.includes(pole)) ukazChybu(pole, zprava);
-      else obecne.push(zprava);              // "_obecna" nebo neznámé pole
+      else obecne.push(zprava);
     }
     if (obecne.length) ukazObecnou(obecne.join(' '));
     const prvni = PORADI.find((p) => chyby[p]);
-    if (prvni) vstup(prvni).focus();
+    if (prvni && vstup(prvni)) vstup(prvni).focus();
   }
 
   // ---------- kontrola jednoho pole ----------
 
   async function zkontroluj(pole) {
     const el = vstup(pole);
+    if (!el) return null;
     if (pole === 'pfp') return V.validujFoto(el.files[0]);
     if (pole === 'gender') return V.validujPohlavi(el.value);
     return V.validujPole(pole, el.value);
@@ -89,12 +109,10 @@
     return chyba;
   }
 
-  // Při opuštění pole se zkontroluje; když už chyba svítí, mizí hned při opravě (i serverová).
   PORADI.forEach((pole) => {
     const el = vstup(pole);
     if (!el) return;
     el.addEventListener(pole === 'pfp' || pole === 'gender' ? 'change' : 'blur', () => {
-      // prázdné pole, ve kterém uživatel ještě nic nepsal, nehlásíme hned při průchodu tabulátorem
       if ((pole !== 'pfp' && pole !== 'gender') && el.value === '' && !el.classList.contains('invalid')) return;
       zkontrolujAZobraz(pole);
     });
@@ -103,23 +121,37 @@
     });
   });
 
-  // ---------- odeslání ----------
+  // ---------- přepnutí Alpine.js zpět na Login a hláška o úspěchu ----------
 
-  function hotovo(zprava) {
-    const login = vstup('reg_login').value;
-    form.reset();
-    PORADI.forEach(smazChybu);
-    skryjObecnou();
-    document.getElementById('login_user').value = login;     // předvyplní přihlašovací formulář
-    zobrazUspech(zprava);
-    // přepnout na přihlášení jen když je právě vidět registrace (toggleForms jen přehazuje stav)
-    const reg = document.getElementById('registerForm');
-    if (reg && reg.classList.contains('active') && typeof window.toggleForms === 'function') window.toggleForms();
+  function prepniNaLogin() {
+    const alpineRoot = form.closest('[x-data]');
+    if (alpineRoot && alpineRoot._x_dataStack && alpineRoot._x_dataStack[0]) {
+      alpineRoot._x_dataStack[0].mode = 'login';
+    }
   }
 
   function zobrazUspech(zprava) {
+    prepniNaLogin();
+    if (!loginInfo) {
+      alert(zprava);
+      return;
+    }
     loginInfo.textContent = zprava;
-    loginInfo.hidden = false;
+    loginInfo.className =
+      'p-4 mb-6 font-black uppercase text-sm text-center border-2 rounded border-green-500 bg-green-500/10 text-green-400';
+    loginInfo.classList.remove('hidden');
+  }
+
+  function hotovo(zprava) {
+    const login = vstup('reg_login') ? vstup('reg_login').value : '';
+    form.reset();
+    PORADI.forEach(smazChybu);
+    skryjObecnou();
+
+    const loginInput = document.getElementById('login_user');
+    if (loginInput) loginInput.value = login;
+
+    zobrazUspech(zprava);
   }
 
   form.addEventListener('submit', async (e) => {
@@ -133,15 +165,18 @@
       if (chyba) chyby[pole] = chyba;
     }
     if (Object.keys(chyby).length) {
-      vstup(PORADI.find((p) => chyby[p])).focus();
+      const prvni = PORADI.find((p) => chyby[p]);
+      if (prvni && vstup(prvni)) vstup(prvni).focus();
       return;
     }
 
     odesilani = true;
-    tlacitko.disabled = true;
-    tlacitko.textContent = '…';
+    if (tlacitko) {
+      tlacitko.disabled = true;
+      tlacitko.textContent = '…';
+    }
     try {
-      const odpoved = await fetch(form.action, {
+      const odpoved = await fetch(form.getAttribute('action') || 'register.php', {
         method: 'POST',
         body: new FormData(form),
         headers: { Accept: 'application/json' },
@@ -156,8 +191,10 @@
       ukazObecnou('Nepodařilo se spojit se serverem. Zkontrolujte připojení a zkuste to znovu.');
     } finally {
       odesilani = false;
-      tlacitko.disabled = false;
-      tlacitko.textContent = textTlacitka;
+      if (tlacitko) {
+        tlacitko.disabled = false;
+        tlacitko.textContent = textTlacitka;
+      }
     }
   });
 
