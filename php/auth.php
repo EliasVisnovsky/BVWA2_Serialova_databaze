@@ -29,9 +29,9 @@ function session_spust(): void
     // Automatické odhlášení po 20 minutách nečinnosti
     if (isset($_SESSION['uid'], $_SESSION['posledni_aktivita'])
         && time() - (int)$_SESSION['posledni_aktivita'] > SESSION_NECINNOST) {
-        odhlas();
-        session_start();
-        $_SESSION['timeout'] = true;
+        $_SESSION = [];
+        session_regenerate_id(true);     // staré ID session se smaže, nepoužije se znovu
+        $_SESSION['timeout'] = true;     // prihlaseni.php podle toho ukáže hlášku o vypršení
     }
     if (isset($_SESSION['uid'])) {
         $_SESSION['posledni_aktivita'] = time();

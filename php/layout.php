@@ -12,37 +12,54 @@ const STAVY_WATCHLISTU = ['chci_videt' => 'Chci vidět', 'sleduji' => 'Sleduji',
 /**
  * Formats numbers into Czech decimal standards.
  */
-function cislo_cs(float $c, int$mista = 1): string { return number_format($c,$mista, ',', ''); }
+function cislo_cs(float $c, int $mista = 1): string
+{
+    return number_format($c, $mista, ',', '');
+}
 
 /**
  * Converts UTC database timestamps into localized Prague time strings.
  */
-function datum_cs(?string $utc): string {
-    if (!$utc) return '';
-    $d = DateTimeImmutable::createFromFormat('Y-m-d H:i:s',$utc, new DateTimeZone('UTC'));
+function datum_cs(?string $utc): string
+{
+    if (!$utc) {
+        return '';
+    }
+    $d = DateTimeImmutable::createFromFormat('Y-m-d H:i:s', $utc, new DateTimeZone('UTC'));
     return $d ? $d->setTimezone(new DateTimeZone('Europe/Prague'))->format('j. n. Y') : '';
 }
 
 /**
  * Handles proper Czech grammatical declension for words based on counts.
  */
-function sklonuj(int $n, string$jedna, string $dve_ctyri, string$pet): string {
-    if ($n === 1) return$jedna; return ($n >= 2 &&$n <= 4) ? $dve_ctyri :$pet;
+function sklonuj(int $n, string $jedna, string $dve_ctyri, string $pet): string
+{
+    if ($n === 1) {
+        return $jedna;
+    }
+    return ($n >= 2 && $n <= 4) ? $dve_ctyri : $pet;
 }
 
 /**
  * Formats complete season and episode counters.
  */
-function epizody_text(?int $serii, ?int $epizod): string {
-    if (!$epizod) return 'neuvedeno';$t = $epizod . ' ' . sklonuj($epizod, 'epizoda', 'epizody', 'epizod');
-    if ($serii)$t .= ' · ' . $serii . ' ' . sklonuj($serii, 'série', 'série', 'sérií');
+function epizody_text(?int $serii, ?int $epizod): string
+{
+    if (!$epizod) {
+        return 'neuvedeno';
+    }
+    $t = $epizod . ' ' . sklonuj($epizod, 'epizoda', 'epizody', 'epizod');
+    if ($serii) {
+        $t .= ' · ' . $serii . ' ' . sklonuj($serii, 'série', 'série', 'sérií');
+    }
     return $t;
 }
 
 /**
  * Generates filled and transparent star rating icons based on a numeric score value.
  */
-function hvezdy_html(float $hodnota): string {
+function hvezdy_html(float $hodnota): string
+{
     $plne = max(0, min(5, (int)round($hodnota)));
     return '<span class="text-white text-lg" aria-label="' . h(cislo_cs($hodnota)) . ' z 5">'
         . str_repeat('★', $plne) . '<span class="opacity-30">' . str_repeat('★', 5 - $plne) . '</span></span>';
@@ -51,14 +68,41 @@ function hvezdy_html(float $hodnota): string {
 /**
  * Renders the show poster image or displays a fallback 'NO IMAGE' box if missing.
  */
-function plakat_html(array $serial, string $trida = ''): string {$url = (string)($serial['plakat_url'] ?? '');$nahradni_plakaty = [
+function plakat_html(array $serial, string $trida = ''): string
+{
+    $url = (string)($serial['plakat_url'] ?? '');
+    $nahradni_plakaty = [
         'Breaking Bad' => 'https://static.tvmaze.com/uploads/images/medium_portrait/0/2400.jpg',
         'Chernobyl' => 'https://static.tvmaze.com/uploads/images/medium_portrait/189/474136.jpg',
     ];
-    if (!$url && isset($nahradni_plakaty[$serial['nazev']])) {$url = $nahradni_plakaty[$serial['nazev']]; }
+    if (!$url && isset($nahradni_plakaty[$serial['nazev']])) {
+        $url = $nahradni_plakaty[$serial['nazev']];
+    }
 
-    if ($url) { return '<img class="' . h($trida) . '" src="' . h($url) . '" alt="Plakát" loading="lazy">'; }
+    if ($url) {
+        return '<img class="' . h($trida) . '" src="' . h($url) . '" alt="Plakát" loading="lazy">';
+    }
     return '<div class="plakat-nahrada ' . h($trida) . ' bg-[#1a1a1a] flex items-center justify-center text-2xl font-black text-white/20">NO IMAGE</div>';
+}
+
+/**
+ * Chybová hláška pod polem formuláře (nebo prázdný řetězec, když pole chybu nemá).
+ */
+function pole_chyba(array $chyby, string $pole): string
+{
+    return isset($chyby[$pole])
+        ? '<div class="field-error" id="err-' . h($pole) . '">' . h($chyby[$pole]) . '</div>'
+        : '';
+}
+
+/**
+ * Atributy pole formuláře: třídy + při chybě aria-invalid a odkaz na hlášku.
+ */
+function pole_atributy(array $chyby, string $pole, string $trida = ''): string
+{
+    $t = trim($trida . (isset($chyby[$pole]) ? ' invalid' : ''));
+    return ($t !== '' ? ' class="' . h($t) . '"' : '')
+        . (isset($chyby[$pole]) ? ' aria-invalid="true" aria-describedby="err-' . h($pole) . '"' : '');
 }
 
 /**
@@ -204,6 +248,7 @@ function hlavicka(string $titulek, ?array $uzivatel, string $aktivni = ''): void
                     this.searchStatus = 'SEARCHING...';
                     try {
                         const response = await fetch(`https://api.tvmaze.com/search/shows?q=${encodeURIComponent(this.searchQuery.trim())}`);
+                        if (!response.ok) throw new Error('HTTP ' + response.status);
                         this.searchResults = await response.json();
                         this.searchStatus = this.searchResults.length === 0 ? 'NOTHING FOUND.' : '';
                     } catch (error) { this.searchStatus = 'API CONNECTION ERROR.'; }

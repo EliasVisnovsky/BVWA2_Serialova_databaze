@@ -22,44 +22,58 @@ if ($api_id) {
 
     // If not found locally, fetch details from TVMaze and insert into database
     if (!$local_id) {
-        $ctx = stream_context_create(['http' => ['ignore_errors' => true]]);
-        $json = @file_get_contents("https://api.tvmaze.com/shows/{$api_id}?embed[]=seasons&embed[]=episodes", false, $ctx);
+        $ctx = stream_context_create(['http' => ['ignore_errors' => true, 'timeout' => 8]]);   // timeout: ať stránka nevisí, když TVMaze neodpovídá
+        $json = @file_get_contents(rtrim($config['tvmaze_api'], '/') . "/shows/{$api_id}?embed[]=seasons&embed[]=episodes", false, $ctx);
         
         if ($json) {
             $data = json_decode($json, true);
             if (isset($data['id'], $data['name'])) {
                 
-                // Check if the show exists by name to avoid duplicate title entries
-                $stmt = $pdo->prepare('SELECT id FROM serialy WHERE nazev = ?');
-                $stmt->execute([$data['name']]);
+                // Ukázkový seriál (bez api_id) se spáruje podle názvu a roku, ať vznikne jen jeden záznam.
+                // Seriál, který už api_id má, se nepřepisuje: TVMaze má víc různých seriálů se stejným názvem (např. The Office).
+                $rokApi = !empty($data['premiered']) ? (int)substr($data['premiered'], 0, 4) : null;
+                $stmt = $pdo->prepare('SELECT id FROM serialy WHERE nazev = ? AND api_id IS NULL AND (rok_vydani IS NULL OR ? IS NULL OR rok_vydani = ?)');
+                $stmt->execute([$data['name'], $rokApi, $rokApi]);
                 $local_id = $stmt->fetchColumn();
                 $plakat = $data['image']['original'] ?? $data['image']['medium'] ?? null;
 
-                if ($local_id) {
-                    // Update existing record with missing API ID and poster URL
-                    $pdo->prepare('UPDATE serialy SET api_id = ?, plakat_url = COALESCE(plakat_url, ?) WHERE id = ?')->execute([$api_id, $plakat, $local_id]);
-                } else {
-                    // Insert a brand new show record into the database
-                    $popis = strip_tags($data['summary'] ?? '');
-                    $rok = !empty($data['premiered']) ? (int)substr($data['premiered'], 0, 4) : null;
-                    $pocet_serii = !empty($data['_embedded']['seasons']) ? count($data['_embedded']['seasons']) : null;
-                    $pocet_epizod = !empty($data['_embedded']['episodes']) ? count($data['_embedded']['episodes']) : null;
-                    
-                    $pdo->prepare('INSERT INTO serialy (nazev, popis, rok_vydani, pocet_serii, pocet_epizod, api_id, plakat_url, vytvoril_uzivatel_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-                        ->execute([$data['name'], $popis, $rok, $pocet_serii, $pocet_epizod, $api_id, $plakat, 1]);
-                    $local_id = (int)$pdo->lastInsertId();
+                try {
+                    $pdo->beginTransaction();
+                    if ($local_id) {
+                        // Update existing record with missing API ID and poster URL
+                        $pdo->prepare('UPDATE serialy SET api_id = ?, plakat_url = COALESCE(plakat_url, ?) WHERE id = ?')->execute([$api_id, $plakat, $local_id]);
+                    } else {
+                        // Insert a brand new show record into the database
+                        // popis z TVMaze je HTML s entitami (&amp; apod.), proto i html_entity_decode
+                        $popis = trim(html_entity_decode(strip_tags($data['summary'] ?? ''), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+                        $rok = !empty($data['premiered']) ? (int)substr($data['premiered'], 0, 4) : null;
+                        $pocet_serii = !empty($data['_embedded']['seasons']) ? count($data['_embedded']['seasons']) : null;
+                        $pocet_epizod = !empty($data['_embedded']['episodes']) ? count($data['_embedded']['episodes']) : null;
 
-                    // Insert associated genres and link them to the show
-                    if (!empty($data['genres'])) {
-                        $stmtZanr = $pdo->prepare('INSERT OR IGNORE INTO zanry (nazev) VALUES (?)');
-                        $stmtZanrId = $pdo->prepare('SELECT id FROM zanry WHERE nazev = ?');
-                        $stmtLink = $pdo->prepare('INSERT INTO serialy_zanry (serial_id, zanr_id) VALUES (?, ?)');
-                        foreach ($data['genres'] as $z) {
-                            $stmtZanr->execute([$z]);
-                            $stmtZanrId->execute([$z]);
-                            if ($z_id = $stmtZanrId->fetchColumn()) { $stmtLink->execute([$local_id, $z_id]); }
+                        $pdo->prepare('INSERT INTO serialy (nazev, popis, rok_vydani, pocet_serii, pocet_epizod, api_id, plakat_url, vytvoril_uzivatel_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+                            ->execute([$data['name'], $popis, $rok, $pocet_serii, $pocet_epizod, $api_id, $plakat, 1]);
+                        $local_id = (int)$pdo->lastInsertId();
+
+                        // Insert associated genres and link them to the show
+                        if (!empty($data['genres'])) {
+                            $stmtZanr = $pdo->prepare('INSERT OR IGNORE INTO zanry (nazev) VALUES (?)');
+                            $stmtZanrId = $pdo->prepare('SELECT id FROM zanry WHERE nazev = ?');
+                            $stmtLink = $pdo->prepare('INSERT OR IGNORE INTO serialy_zanry (serial_id, zanr_id) VALUES (?, ?)');
+                            foreach ($data['genres'] as $z) {
+                                $stmtZanr->execute([$z]);
+                                $stmtZanrId->execute([$z]);
+                                if ($z_id = $stmtZanrId->fetchColumn()) { $stmtLink->execute([$local_id, $z_id]); }
+                            }
                         }
                     }
+                    $pdo->commit();
+                } catch (Throwable $e) {
+                    if ($pdo->inTransaction()) { $pdo->rollBack(); }
+                    error_log('serial.php: ' . $e->getMessage());
+                    // Souběh: dva požadavky najednou uložily stejný seriál -> ten druhý narazí na UNIQUE(api_id), seriál už v DB je
+                    $stmt = $pdo->prepare('SELECT id FROM serialy WHERE api_id = ?');
+                    $stmt->execute([$api_id]);
+                    $local_id = $stmt->fetchColumn();
                 }
             }
         }
@@ -121,8 +135,10 @@ hlavicka($serial['nazev'], $uzivatel);
 
 <!-- Custom CSS for interactive star rating radio buttons -->
 <style>
-    .stars-radio { display: flex; flex-direction: row-reverse; justify-content: flex-end; gap: 10px; margin-bottom: 20px; }
-    .stars-radio input { display: none; }
+    .stars-radio { position: relative; display: flex; flex-direction: row-reverse; justify-content: flex-end; gap: 10px; margin-bottom: 20px; }
+    /* display:none by s atributem required formulář tiše zablokovalo (prohlížeč by nemohl zaostřit na skryté pole) */
+    .stars-radio input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+    .stars-radio input:focus-visible + label { outline: 2px solid #fff; outline-offset: 3px; }
     .stars-radio label { font-size: 30px; color: rgba(255,255,255,0.2); cursor: pointer; transition: color 0.2s; }
     .stars-radio label:hover, .stars-radio label:hover ~ label, .stars-radio input:checked ~ label { color: #fff; }
 </style>

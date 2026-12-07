@@ -17,7 +17,8 @@ $uid = (int)$uzivatel['id'];
 
 // ---------- záložka ----------
 const ZALOZKY = ['chci_videt' => 'Chci vidět', 'sleduji' => 'Sleduji', 'videno' => 'Viděno', 'hodnoceni' => 'Moje hodnocení'];
-$zalozka = isset(ZALOZKY[$_GET['z'] ?? '']) ? (string)$_GET['z'] : 'chci_videt';
+$z = $_GET['z'] ?? '';
+$zalozka = (is_string($z) && isset(ZALOZKY[$z])) ? $z : 'chci_videt';   // is_string: ?z[]=x by jinak shodilo stránku
 
 // ---------- kontakt (v DB šifrovaný) ----------
 $stmt = $pdo->prepare('SELECT email, telefon FROM uzivatele WHERE id = ?');

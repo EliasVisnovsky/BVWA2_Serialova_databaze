@@ -52,13 +52,14 @@
     el.removeAttribute('aria-describedby');
   }
 
+  // Prvky mají Tailwind třídu "hidden" (display: none), proto se přepíná třída, ne vlastnost .hidden.
   function ukazObecnou(zprava) {
     obecnaChyba.textContent = zprava;
-    obecnaChyba.hidden = false;
+    obecnaChyba.classList.remove('hidden');
   }
 
   function skryjObecnou() {
-    obecnaChyba.hidden = true;
+    obecnaChyba.classList.add('hidden');
     obecnaChyba.textContent = '';
   }
 
@@ -112,14 +113,14 @@
     skryjObecnou();
     document.getElementById('login_user').value = login;     // předvyplní přihlašovací formulář
     zobrazUspech(zprava);
-    // přepnout na přihlášení jen když je právě vidět registrace (toggleForms jen přehazuje stav)
-    const reg = document.getElementById('registerForm');
-    if (reg && reg.classList.contains('active') && typeof window.toggleForms === 'function') window.toggleForms();
+    // přepnout na přihlášení: stav "mode" patří Alpine.js komponentě, která obaluje oba formuláře
+    const obal = form.closest('[x-data]');
+    if (obal && window.Alpine) window.Alpine.$data(obal).mode = 'login';
   }
 
   function zobrazUspech(zprava) {
     loginInfo.textContent = zprava;
-    loginInfo.hidden = false;
+    loginInfo.className = 'p-4 mb-6 font-black uppercase text-sm text-center border-2 rounded border-white/30 bg-white/10 text-white';
   }
 
   form.addEventListener('submit', async (e) => {

@@ -1,5 +1,5 @@
 php/config.php
-- Nastavení aplikace: cesta k databázi a šifrovací klíč.
+- Nastavení aplikace: cesta k databázi, šifrovací klíč a adresa API TVMaze (tvmaze_api, používá ji serial.php).
 
 php/db.php
 - Vytvoří připojení k SQLite databázi které ostatní skripty používají pro dotazy.
@@ -45,10 +45,12 @@ tests/parita.js
 - Ověří, že JS a PHP validují stejně: node tests/parita.js  (potřebuje node i php v PATH).
 
 index.php
-- Katalog seriálů: hledání podle názvu, filtr podle žánru, řazení (název / hodnocení / rok). Přihlášenému ukazuje jeho stav ve watchlistu a hodnocení.
+- Úvodní stránka. Sekce CATALOG je katalog seriálů z naší databáze: hledání podle názvu, filtr podle žánru, řazení (název / hodnocení / rok);
+  u každého seriálu je průměr hvězdiček, a přihlášenému uživateli i jeho stav ve watchlistu a jeho hodnocení. Parametry jdou v URL (q, zanr, razeni).
+  Sekce EXPLORE ukazuje seriály z externího API TVMaze (filtr podle žánru a roku, řazení) a vyhledávání v horní liště hledá taky v TVMaze.
 
 serial.php
-- Detail seriálu (serial.php?id=...): žánry, počet sérií a epizod, průměr a rozložení hvězdiček, tlačítka watchlistu (Chci vidět / Sleduji / Viděno),
+- Detail seriálu (serial.php?id=... nebo serial.php?api_id=... pro seriál z TVMaze, který se při prvním otevření uloží do databáze): žánry, počet sérií a epizod, průměr a rozložení hvězdiček, tlačítka watchlistu (Chci vidět / Sleduji / Viděno),
   vlastní hodnocení (1-5 hvězdiček + komentář) a hodnocení ostatních. Administrátor může mazat cizí hodnocení.
 
 profil.php
@@ -65,7 +67,9 @@ profil_prihlaseni.php, js/profil_prihlaseni.js
 
 zpravy.php
 - Schránka přijatých zpráv a oznámení (předmět i text se dešifrují až při zobrazení). Otevření stránky označí zprávy a notifikace jako přečtené,
-  nové jsou zvýrazněné. Zprávu jde smazat jen ze své schránky. Počet nepřečtených je jako odznak v navigaci (php/layout.php).
+  nové jsou zvýrazněné. Počet nepřečtených je jako odznak v navigaci (php/layout.php).
+- Uživatel může napsat zprávu jinému uživateli podle loginu (formulář "Napsat zprávu"), odpovědět na přijatou zprávu (předvyplní příjemce a předmět)
+  a smazat přijatou i odeslanou zprávu - vždy jen ze své schránky (sloupce smazal_prijemce / smazal_odesilatel). Předmět i text se ukládají šifrovaně.
 
 admin_oznameni.php, js/admin_oznameni.js
 - Hromadné oznámení (jen administrátor, kontrola role na serveru + CSRF): jedna zpráva všem ostatním uživatelům, např. o odstávce.
@@ -79,15 +83,16 @@ login.php, logout.php
 - Přihlášení (password_verify, nové ID session po přihlášení) a odhlášení. Automatické odhlášení po 20 minutách nečinnosti řeší php/auth.php.
 
 php/auth.php
-- Session, 20min timeout, CSRF tokeny, jednorázové hlášky (flash), ochrana přesměrování.
+- Session, 20min timeout (po vypršení nové ID session a na přihlašovací stránce hláška), CSRF tokeny, jednorázové hlášky (flash), ochrana přesměrování.
 
 php/layout.php
 - Společná hlavička/patička stránek (vzhled EPILOG: Tailwind CSS, Alpine.js a GSAP z CDN, bez vlastních css souborů), navigace s odkazem Messages
-  a odznakem počtu nepřečtených zpráv, odkaz Oznámení pro administrátora a pomocné funkce pro výpis (hvězdičky, datum, skloňování).
+  a odznakem počtu nepřečtených zpráv, odkaz Oznámení pro administrátora a pomocné funkce pro výpis (hvězdičky, datum, skloňování, chyby polí formulářů pole_chyba / pole_atributy).
 
 prihlaseni.php
 - Přihlašovací a registrační stránka (nahradila prihlaseni_a_registr.html). Formuláře odesílají na login.php a register.php,
-  kontrola polí v prohlížeči používá js/validace.js a js/registrace.js.
+  kontrola polí v prohlížeči používá js/validace.js a js/registrace.js. Každé pole registrace musí být v prvku s třídou form-group,
+  pod ním JS vypisuje chyby. Ukazuje hlášky po přesměrování (?login=chyba / nutne / odhlaseno) a po vypršení session.
 
 sql/epizody.php, sql/migrace_epizody.php
 - Počty sérií a epizod ukázkových seriálů. Migrace přidá sloupce pocet_serii a pocet_epizod do už existující databáze (php sql/migrace_epizody.php,
