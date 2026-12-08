@@ -6,29 +6,20 @@ declare(strict_types=1);
  *
  * Limity jsou zrcadlené v js/validace.js (konstanta FOTO) – při změně upravte oba soubory.
  * Server je ale vždy rozhodující: JS kontrola je jen pohodlí pro uživatele.
- *
- * Co se děje s nahraným souborem:
- *  1. kontrola chyby uploadu, velikosti, skutečného typu (podle obsahu, ne podle přípony)
- *     a rozlišení,
- *  2. obrázek se načte a znovu uloží jako JPEG s delší stranou max. FOTO_VYSTUP_STRANA px
- *     (tím zmizí EXIF/GPS i případný vložený škodlivý obsah),
- *  3. soubor dostane náhodný název, uživatelský název se nepoužívá.
- *
- * Vyžaduje PHP rozšíření: gd, fileinfo (volitelně exif pro správné otočení fotek z mobilu).
  */
 
-const FOTO_FORMATY       = ['image/jpeg', 'image/png', 'image/webp'];
+const FOTO_FORMATY       = ['image/jpeg', 'image/png', 'image/gif', 'image/bmp', 'image/x-ms-bmp', 'image/webp'];
 const FOTO_MAX_BAJTU     = 2 * 1024 * 1024;   // 2 MB
 const FOTO_MIN_STRANA    = 200;               // každá strana min. 200 px
 const FOTO_MAX_STRANA    = 5000;              // každá strana max. 5000 px
 const FOTO_MAX_PIXELU    = 16000000;          // a max. 16 Mpx celkem (ochrana paměti při dekódování)
-const FOTO_VYSTUP_STRANA = 800;               // delší strana uložené fotky
-const FOTO_JPEG_KVALITA  = 85;
+const FOTO_VYSTUP_SIRKA  = 800;               // jednotná šířka uložené fotky (800 x XXX px)
+const FOTO_JPEG_KVALITA  = 90;
 const FOTO_SLOZKA        = 'uploads';         // relativně ke kořeni projektu
 
 const FOTO_HLASKY = [
     'chybi'     => 'Vyberte profilovou fotku.',
-    'format'    => 'Povolené formáty fotky jsou JPEG, PNG a WebP.',
+    'format'    => 'Povolené formáty fotky jsou JPEG, PNG, GIF, BMP a WebP.',
     'velikost'  => 'Fotka je příliš velká (maximum je 2 MB).',
     'male'      => 'Fotka je příliš malá (minimum je 200 × 200 px).',
     'velke'     => 'Fotka má příliš velké rozlišení (maximum je 5000 px na delší straně a 16 megapixelů).',
@@ -68,8 +59,8 @@ function foto_zvaliduj(?array $soubor): array
         return [FOTO_HLASKY['format'], null];
     }
 
-    $rozmery = @getimagesize($tmp);   // čte jen hlavičku, obrázek se zatím nedekóduje
-    if ($rozmery === false || $rozmery['mime'] !== $mime) {
+    $rozmery = @getimagesize($tmp);
+    if ($rozmery === false) {
         return [FOTO_HLASKY['neplatna'], null];
     }
     [$sirka, $vyska] = $rozmery;
@@ -85,19 +76,24 @@ function foto_zvaliduj(?array $soubor): array
 }
 
 /**
- * Zpracuje ověřenou fotku a uloží ji do uploads/.
+ * Zpracuje ověřenou fotku a uloží ji do uploads/ jako JPEG (kvalita 90, rozlišení 800 x XXX px).
  * @return string cesta pro databázi relativní ke kořeni projektu, např. "uploads/3f9c….jpg"
  * @throws RuntimeException když se obrázek nepodaří zpracovat
  */
 function foto_uloz(array $info): string
 {
-    $data = file_get_contents($info['tmp']);
-    $zdroj = $data === false ? false : @imagecreatefromstring($data);
+    if ($info['mime'] === 'image/bmp' || $info['mime'] === 'image/x-ms-bmp') {
+        $zdroj = function_exists('imagecreatefrombmp') ? @imagecreatefrombmp($info['tmp']) : false;
+    } else {
+        $data = file_get_contents($info['tmp']);
+        $zdroj = $data === false ? false : @imagecreatefromstring($data);
+    }
+
     if ($zdroj === false) {
         throw new RuntimeException(FOTO_HLASKY['neplatna']);
     }
 
-    // Otočení podle EXIF (fotky z mobilu); po překódování by EXIF zmizel a fotka by byla na boku.
+    // Otočení podle EXIF (fotky z mobilu)
     if ($info['mime'] === 'image/jpeg' && function_exists('exif_read_data')) {
         $exif = @exif_read_data($info['tmp']);
         $uhel = [3 => 180, 6 => -90, 8 => 90][$exif['Orientation'] ?? 1] ?? 0;
@@ -108,11 +104,12 @@ function foto_uloz(array $info): string
 
     $sirka = imagesx($zdroj);
     $vyska = imagesy($zdroj);
-    $meritko = min(1.0, FOTO_VYSTUP_STRANA / max($sirka, $vyska));   // zmenšuje, nikdy nezvětšuje
-    $novaSirka = max(1, (int)round($sirka * $meritko));
-    $novaVyska = max(1, (int)round($vyska * $meritko));
 
-    // JPEG nemá průhlednost – PNG/WebP s alfa kanálem se podkládá bílou.
+    // Jednotné proporcionální rozlišení 800 x XXX bodů
+    $novaSirka = FOTO_VYSTUP_SIRKA;
+    $novaVyska = max(1, (int)round($vyska * (FOTO_VYSTUP_SIRKA / $sirka)));
+
+    // JPEG nemá průhlednost – PNG/GIF/WebP s alfa kanálem se podkládá bílou
     $cil = imagecreatetruecolor($novaSirka, $novaVyska);
     imagefill($cil, 0, 0, imagecolorallocate($cil, 255, 255, 255));
     imagecopyresampled($cil, $zdroj, 0, 0, 0, 0, $novaSirka, $novaVyska, $sirka, $vyska);

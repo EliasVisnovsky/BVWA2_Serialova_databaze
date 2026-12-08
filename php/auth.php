@@ -29,9 +29,9 @@ function session_spust(): void
     // Automatické odhlášení po 20 minutách nečinnosti
     if (isset($_SESSION['uid'], $_SESSION['posledni_aktivita'])
         && time() - (int)$_SESSION['posledni_aktivita'] > SESSION_NECINNOST) {
-        odhlas();
-        session_start();
-        $_SESSION['timeout'] = true;
+        $_SESSION = [];
+        session_regenerate_id(true);     // staré ID session se smaže, nepoužije se znovu
+        $_SESSION['timeout'] = true;     // prihlaseni.php podle toho ukáže hlášku o vypršení
     }
     if (isset($_SESSION['uid'])) {
         $_SESSION['posledni_aktivita'] = time();
@@ -88,7 +88,7 @@ function vyzaduj_prihlaseni(PDO $pdo): array
 /** Povolí jen odkazy na vlastní stránky aplikace (ochrana proti open redirect). */
 function bezpecny_navrat(?string $cil, string $vychozi): string
 {
-    if ($cil !== null && preg_match('~^(index|serial|profil)\.php(\?[A-Za-z0-9=&_%.\-]*)?(#[A-Za-z0-9_\-]*)?$~', $cil)) {
+    if ($cil !== null && preg_match('~^(index|serial|profil|profil_uprava|profil_prihlaseni|zpravy|admin_oznameni|admin_uzivatele)\.php(\?[A-Za-z0-9=&_%.\-]*)?(#[A-Za-z0-9_\-]*)?$~', $cil)) {
         return $cil;
     }
     return $vychozi;

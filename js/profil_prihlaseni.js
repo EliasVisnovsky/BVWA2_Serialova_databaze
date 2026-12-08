@@ -94,7 +94,7 @@
     if (prvni === null && !menimLogin() && !menimHeslo()) {
       if (!obecna) {
         obecna = document.createElement('div');
-        obecna.className = 'alert alert-error alert-obecna';
+        obecna.className = 'alert-obecna mb-6 bg-red-500/20 border border-red-500/50 text-red-200 px-5 py-4 font-bold';
         obecna.setAttribute('role', 'alert');
         form.insertBefore(obecna, form.firstChild);
       }

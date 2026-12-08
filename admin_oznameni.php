@@ -4,8 +4,8 @@ declare(strict_types=1);
 /**
  * Hromadné oznámení (jen pro administrátora): jedna zpráva všem ostatním uživatelům, např. o odstávce.
  *
- * Schéma ukládá zprávu pro každého příjemce zvlášť (zpravy.prijemce_id), takže se pro každého
- * Příjemci si oznámení přečtou na zpravy.php; počet nepřečtených je vidět v navigaci.
+ * Schéma ukládá zprávu pro každého příjemce zvlášť (zpravy.prijemce_id), takže ji každý může
+ * smazat jen ze své schránky. Příjemci si oznámení přečtou na zpravy.php; počet nepřečtených je vidět v navigaci.
  *
  * Oprávnění se ověřuje na serveru (role z DB, ne z formuláře), odeslání chrání CSRF token.
  */
@@ -57,15 +57,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!$chyby) {
         try {
             $pdo->beginTransaction();
+            // Jeden společný čas pro všechny příjemce (v UTC jako CURRENT_TIMESTAMP). Kdyby každý řádek dostal
+            // vlastní CURRENT_TIMESTAMP a odesílání přeskočilo na další sekundu, rozpadlo by se oznámení v "Odeslané".
+            $cas = gmdate('Y-m-d H:i:s');
             $vlozZpravu = $pdo->prepare(
-                'INSERT INTO zpravy (odesilatel_id, prijemce_id, predmet, sifrovany_text) VALUES (?, ?, ?, ?)'
+                'INSERT INTO zpravy (odesilatel_id, prijemce_id, predmet, sifrovany_text, cas_odeslani) VALUES (?, ?, ?, ?, ?)'
             );
             $vlozNotifikaci = $pdo->prepare(
-                'INSERT INTO notifikace (uzivatel_id, zprava_id, obsah_notifikace) VALUES (?, ?, ?)'
+                'INSERT INTO notifikace (uzivatel_id, zprava_id, obsah_notifikace, cas_vytvoreni) VALUES (?, ?, ?, ?)'
             );
             foreach ($prijemci as $idPrijemce) {
-                $vlozZpravu->execute([$adminId, (int)$idPrijemce, encrypt($hodnoty['predmet']), encrypt($hodnoty['text'])]);
-                $vlozNotifikaci->execute([(int)$idPrijemce, (int)$pdo->lastInsertId(), 'Nové oznámení od správce']);
+                $vlozZpravu->execute([$adminId, (int)$idPrijemce, encrypt($hodnoty['predmet']), encrypt($hodnoty['text']), $cas]);
+                $vlozNotifikaci->execute([(int)$idPrijemce, (int)$pdo->lastInsertId(), 'Nové oznámení od správce', $cas]);
             }
             $pdo->commit();
         } catch (Throwable $e) {
@@ -86,20 +89,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 // ---------- výpis ----------
-function pole_chyba(array $chyby, string $pole): string
-{
-    return isset($chyby[$pole])
-        ? '<div class="field-error" id="err-' . h($pole) . '">' . h($chyby[$pole]) . '</div>'
-        : '';
-}
-
-function pole_atributy(array $chyby, string $pole, string $trida = ''): string
-{
-    $t = trim($trida . (isset($chyby[$pole]) ? ' invalid' : ''));
-    return ($t !== '' ? ' class="' . h($t) . '"' : '')
-        . (isset($chyby[$pole]) ? ' aria-invalid="true" aria-describedby="err-' . h($pole) . '"' : '');
-}
-
 $pocet = count($prijemci);
 hlavicka('Hromadné oznámení', $uzivatel, 'admin');
 ?>

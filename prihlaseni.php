@@ -9,6 +9,10 @@ require __DIR__ . '/php/layout.php';
 // If the user is already authenticated, redirect them directly to the home page
 if (prihlaseny_uzivatel($pdo)) { header('Location: index.php'); exit; }
 
+// Po 20 minutách nečinnosti auth.php odhlásí uživatele a zapíše si to do session - hlášku ukážeme jen jednou
+$vyprelo = !empty($_SESSION['timeout']);
+unset($_SESSION['timeout']);
+
 // Render page header with the login title and active state
 hlavicka('Přihlášení', null, 'login');
 ?>
@@ -51,40 +55,40 @@ hlavicka('Přihlášení', null, 'login');
                     <div id="registerAlert" class="hidden p-4 mb-6 font-black uppercase text-sm text-center border-2 border-red-500 bg-red-500/10 text-red-500 rounded"></div>
                     
                     <div class="flex gap-4 mb-5">
-                        <div class="flex-1"><label class="form-label">First Name</label><input type="text" name="name" id="name" class="brutal-input" required placeholder="John"></div>
-                        <div class="flex-1"><label class="form-label">Last Name</label><input type="text" name="surname" id="surname" class="brutal-input" required placeholder="Doe"></div>
+                        <div class="flex-1 form-group"><label class="form-label" for="name">First Name</label><input type="text" name="name" id="name" class="brutal-input" required placeholder="John"></div>
+                        <div class="flex-1 form-group"><label class="form-label" for="surname">Last Name</label><input type="text" name="surname" id="surname" class="brutal-input" required placeholder="Doe"></div>
                     </div>
 
-                    <div class="mb-5">
-                        <label class="form-label">E-mail</label>
+                    <div class="mb-5 form-group">
+                        <label class="form-label" for="email">E-mail</label>
                         <input type="email" name="email" id="email" class="brutal-input" required placeholder="name@example.com">
                     </div>
-                    <div class="mb-5">
-                        <label class="form-label">Phone Number</label>
+                    <div class="mb-5 form-group">
+                        <label class="form-label" for="phone_number">Phone Number</label>
                         <input type="tel" name="phone_number" id="phone_number" class="brutal-input" required placeholder="+420 123 456 789">
                     </div>
                     
                     <div class="flex gap-4 mb-5">
-                        <div class="flex-1">
-                            <label class="form-label">Gender</label>
+                        <div class="flex-1 form-group">
+                            <label class="form-label" for="gender">Gender</label>
                             <select name="gender" id="gender" class="brutal-input" required>
                                 <option value="male" class="bg-epilogCard text-white">Male</option>
                                 <option value="female" class="bg-epilogCard text-white">Female</option>
                                 <option value="other" class="bg-epilogCard text-white">Other</option>
                             </select>
                         </div>
-                        <div class="flex-1">
-                            <label class="form-label">Profile Picture</label>
+                        <div class="flex-1 form-group">
+                            <label class="form-label" for="pfp">Profile Picture</label>
                             <input type="file" name="pfp" id="pfp" accept="image/jpeg,image/png,image/webp" class="brutal-input py-2.5 cursor-pointer text-white/50" required>
                         </div>
                     </div>
                     
-                    <div class="mb-5">
-                        <label class="form-label">Username</label>
+                    <div class="mb-5 form-group">
+                        <label class="form-label" for="reg_login">Username</label>
                         <input type="text" name="reg_login" id="reg_login" class="brutal-input" required placeholder="username123">
                     </div>
-                    <div class="mb-5">
-                        <label class="form-label">Password</label>
+                    <div class="mb-5 form-group">
+                        <label class="form-label" for="reg_pass">Password</label>
                         <input type="password" name="password" id="reg_pass" class="brutal-input" required placeholder="Min. 8 characters">
                         <span class="text-xs text-white/30 font-medium block mt-2">8-64 characters, at least 1 letter and 1 digit.</span>
                     </div>
@@ -110,8 +114,13 @@ hlavicka('Přihlášení', null, 'login');
 <!-- JavaScript handler for catching backend authentication error codes from URL parameters -->
 <script>
     (function () {
-        const kod = new URLSearchParams(location.search).get('login');
-        const zpravy = { chyba: ['Wrong username or password.', 'error'], nutne: ['Please log in.', 'error'], odhlaseno: ['Logged out.', 'success'] };
+        const kod = <?= $vyprelo ? "'vyprelo'" : "new URLSearchParams(location.search).get('login')" ?>;
+        const zpravy = {
+            chyba: ['Wrong username or password.', 'error'],
+            nutne: ['Please log in.', 'error'],
+            vyprelo: ['Session expired after 20 minutes of inactivity. Please log in again.', 'error'],
+            odhlaseno: ['Logged out.', 'success']
+        };
         if (!kod || !zpravy[kod]) return;
         const box = document.getElementById('loginInfo');
         box.textContent = zpravy[kod][0];
@@ -123,3 +132,5 @@ hlavicka('Přihlášení', null, 'login');
 <!-- Client-side form validation scripts -->
 <script src="js/validace.js"></script>
 <script src="js/registrace.js"></script>
+</body>
+</html>

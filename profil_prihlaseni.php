@@ -113,20 +113,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 // ---------- výpis ----------
-function pole_chyba(array $chyby, string $pole): string
-{
-    return isset($chyby[$pole])
-        ? '<div class="field-error" id="err-' . h($pole) . '">' . h($chyby[$pole]) . '</div>'
-        : '';
-}
-
-function pole_atributy(array $chyby, string $pole, string $trida = ''): string
-{
-    $t = trim($trida . (isset($chyby[$pole]) ? ' invalid' : ''));
-    return ($t !== '' ? ' class="' . h($t) . '"' : '')
-        . (isset($chyby[$pole]) ? ' aria-invalid="true" aria-describedby="err-' . h($pole) . '"' : '');
-}
-
 hlavicka('Změna přihlašovacích údajů', $uzivatel, 'profil');
 ?>
 <main class="w-full max-w-4xl mx-auto pt-[150px] pb-20 px-[4vw]">
