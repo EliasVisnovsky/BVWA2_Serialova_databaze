@@ -1,11 +1,19 @@
 php/config.php
-- Nastavení aplikace: cesta k databázi, šifrovací klíč a adresa API TVMaze (tvmaze_api, používá ji serial.php).
+- Nastavení aplikace: adresa API TVMaze (tvmaze_api, používá ji serial.php); klíč a cestu k databázi bere ze soukromé složky.
+
+php/soukroma_slozka.php
+- Cesta k soukromé složce BVWA2_private. Leží vedle složky projektu (jiné místo jde nastavit proměnnou prostředí BVWA2_PRIVATE)
+  a nepatří do gitu ani do složky webu. Je v ní config.local.php (šifrovací klíč) a serialy.db (databáze).
+
+sql/priprava.php
+- První spuštění: php sql/priprava.php vytvoří soukromou složku, nový šifrovací klíč a prázdnou databázi (ukázková data pak nahraje sql/seed.php).
+- Pro společná data si tým předá celou složku BVWA2_private mimo git. Databáze bez svého klíče nejde dešifrovat.
 
 php/db.php
 - Vytvoří připojení k SQLite databázi které ostatní skripty používají pro dotazy.
 
 php/crypto.php
-- Pro šifrování citlivých údajů. Klíč bere z config.php.
+- Pro šifrování citlivých údajů. Klíč bere z config.local.php v soukromé složce.
 
 sql/schema.sql
 - Zdroj ze kterého se databáze vytváří.
@@ -14,8 +22,8 @@ sql/seed.php
 - Naplní databázi ukázkovými daty (admin, 8 uživatelů, 15 seriálů, hodnocení, watchlist, zprávy, notifikace).
 - Spuštění z kořene projektu: php sql/seed.php  (do neprázdné databáze jen s --force; --admin-pass=... nastaví heslo admina).
 
-data/serialy.db
-- SQLite databáze, ve které jsou uložená všechna data aplikace. Obsahuje tabulky, 9 žánrů a ukázková data ze sql/seed.php.
+BVWA2_private/serialy.db (mimo projekt)
+- SQLite databáze, ve které jsou uložená všechna data aplikace.
 
 docs/diagram.dbml
 - Textový zdroj ER diagramu databáze. 
@@ -24,7 +32,7 @@ docs/diagram.png
 - Trochu upravený obrázek ER diagramu.
 
 uploads/
-- Profilové fotky uživatelů (JPEG, delší strana max. 800 px, název generuje server). seed_*.jpg jsou ukázkové avatary.
+- Profilové fotky uživatelů (JPEG, šířka 800 px, kvalita 90, název generuje server). seed_*.jpg jsou ukázkové avatary.
 
 js/validace.js
 - Pravidla validace (e-mail, telefon, login, heslo, jména, fotka) - musí být shodná s php/validace.php a php/foto.php.
@@ -36,7 +44,12 @@ php/validace.php
 - Serverová pravidla validace registrace (stejné výrazy jako js/validace.js).
 
 php/foto.php
-- Kontrola a zpracování profilové fotky (formát, velikost, rozlišení, překódování na JPEG). Vyžaduje PHP rozšíření gd a fileinfo.
+- Kontrola a zpracování profilové fotky (formát, velikost, rozlišení, překódování na JPEG). Vyžaduje PHP rozšíření gd a fileinfo, pro TIFF i imagick.
+
+.htaccess, .user.ini
+- Limity PHP pro nahrání fotky do 10 MB (.htaccess pro Apache, .user.ini pro CGI/FPM) a zákaz stažení složky .git přes web.
+- Vestavěný server PHP tyto soubory nečte, limity se mu zadají při spuštění:
+  php -d upload_max_filesize=10M -d post_max_size=12M -d memory_limit=256M -S localhost:8000
 
 register.php
 - Zpracuje registraci nového uživatele. Pro JS vrací JSON (chyby podle polí), bez JS přesměruje / vypíše chyby.

@@ -137,15 +137,15 @@ function cas_pred(int $sekund): string
     return gmdate('Y-m-d H:i:s', time() - $sekund);   // SQLite CURRENT_TIMESTAMP je v UTC
 }
 
-/** Jednoduchý avatar: barevné pozadí + světlá silueta (hlava a ramena), JPEG. */
-function vytvor_avatar(string $soubor, array $rgb, int $v = 400): void
+/** Jednoduchý avatar: barevné pozadí + světlá silueta (hlava a ramena), JPEG 800 × 800, kvalita 90 (jako php/foto.php). */
+function vytvor_avatar(string $soubor, array $rgb, int $v = 800): void
 {
     $img = imagecreatetruecolor($v, $v);
     imagefill($img, 0, 0, imagecolorallocate($img, ...$rgb));
     $svetla = imagecolorallocate($img, min(255, $rgb[0] + 80), min(255, $rgb[1] + 80), min(255, $rgb[2] + 80));
     imagefilledellipse($img, intdiv($v, 2), (int)($v * 0.38), (int)($v * 0.36), (int)($v * 0.36), $svetla);   // hlava
     imagefilledellipse($img, intdiv($v, 2), (int)($v * 0.98), (int)($v * 0.80), (int)($v * 0.70), $svetla);   // ramena
-    if (!imagejpeg($img, $soubor, 85)) {
+    if (!imagejpeg($img, $soubor, 90)) {
         throw new RuntimeException("Nelze uložit avatar $soubor");
     }
 }

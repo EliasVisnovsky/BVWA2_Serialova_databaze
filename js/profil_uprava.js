@@ -64,11 +64,11 @@
     });
   });
 
-  // Náhled fotky 
+  // Náhled fotky (TIFF většina prohlížečů nezobrazí, zůstane původní fotka)
   vstup('pfp').addEventListener('change', async (e) => {
     const soubor = e.target.files[0];
     if (!nahled) return;
-    if (soubor && !(await V.validujFoto(soubor))) {
+    if (soubor && soubor.type !== 'image/tiff' && !(await V.validujFoto(soubor))) {
       nahled.src = URL.createObjectURL(soubor);
     } else {
       nahled.src = puvodniFoto;

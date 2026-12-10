@@ -41,7 +41,7 @@ try {
 // ---------- uložení ----------
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!$_POST && !$_FILES && (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
-        $chyby = ['_obecna' => 'Odeslaná data jsou příliš velká. Zmenšete profilovou fotku (max. 2 MB).'];
+        $chyby = ['_obecna' => 'Odeslaná data jsou příliš velká. Zmenšete profilovou fotku (max. 10 MB).'];
     } else {
         csrf_vyzaduj();
 
@@ -125,8 +125,8 @@ hlavicka('Upravit údaje', $uzivatel, 'profil');
         <img id="foto-nahled" class="w-28 h-28 rounded-full object-cover bg-epilogBg border border-white/10" src="<?= h($uzivatel['foto_cesta']) ?>" alt="Aktuální profilová fotka">
         <div class="form-group flex-1 min-w-[220px]">
             <label class="form-label" for="pfp">Nová profilová fotka <span class="normal-case font-normal text-white/40">(nepovinné)</span></label>
-            <input type="file" name="pfp" id="pfp" accept="image/jpeg,image/png,image/webp"<?= pole_atributy($chyby, 'pfp', 'file:mr-4 file:py-2.5 file:px-4 file:border-0 file:bg-white file:text-epilogBg file:font-bold file:uppercase file:cursor-pointer text-sm text-white/70 w-full') ?>>
-            <p class="text-xs text-white/50 mt-2">JPEG, PNG nebo WebP, max. 2 MB, min. 200 × 200 px. Když nic nevyberete, fotka zůstane stejná.</p>
+            <input type="file" name="pfp" id="pfp" accept="image/jpeg,image/png,image/gif,image/bmp,image/tiff,image/webp"<?= pole_atributy($chyby, 'pfp', 'file:mr-4 file:py-2.5 file:px-4 file:border-0 file:bg-white file:text-epilogBg file:font-bold file:uppercase file:cursor-pointer text-sm text-white/70 w-full') ?>>
+            <p class="text-xs text-white/50 mt-2">JPEG, PNG, GIF, BMP, TIFF nebo WebP, max. 10 MB, min. 200 × 200 px. Když nic nevyberete, fotka zůstane stejná.</p>
             <?= pole_chyba($chyby, 'pfp') ?>
         </div>
     </div>

@@ -54,7 +54,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 // ---------- 1) Validace ----------
 // Když přijde víc dat než post_max_size, PHP zahodí $_POST i $_FILES – ať uživatel nevidí jen "pole je povinné".
 if (!$_POST && !$_FILES && (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
-    odpovez_chyby(['_obecna' => 'Odeslaná data jsou příliš velká. Zmenšete profilovou fotku (max. 2 MB).'], $jeJson, 413);
+    odpovez_chyby(['_obecna' => 'Odeslaná data jsou příliš velká. Zmenšete profilovou fotku (max. 10 MB).'], $jeJson, 413);
 }
 
 $jmeno    = registrace_trim((string)($_POST['name'] ?? ''));

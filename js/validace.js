@@ -48,15 +48,15 @@
   const HLASKA_POHLAVI = 'Vyberte pohlaví.';
 
   const FOTO = {
-    formaty: ['image/jpeg', 'image/png', 'image/webp'],
-    maxBajtu: 2 * 1024 * 1024,
+    formaty: ['image/jpeg', 'image/png', 'image/gif', 'image/bmp', 'image/x-ms-bmp', 'image/tiff', 'image/webp'],
+    maxBajtu: 10 * 1024 * 1024,
     minStrana: 200,
     maxStrana: 5000,
     maxPixelu: 16000000,
     hlasky: {
       chybi: 'Vyberte profilovou fotku.',
-      format: 'Povolené formáty fotky jsou JPEG, PNG a WebP.',
-      velikost: 'Fotka je příliš velká (maximum je 2 MB).',
+      format: 'Povolené formáty fotky jsou JPEG, PNG, GIF, BMP, TIFF a WebP.',
+      velikost: 'Fotka je příliš velká (maximum je 10 MB).',
       male: 'Fotka je příliš malá (minimum je 200 × 200 px).',
       velke: 'Fotka má příliš velké rozlišení (maximum je 5000 px na delší straně a 16 megapixelů).',
       neplatna: 'Soubor není platný obrázek.',
@@ -106,6 +106,7 @@
     if (!soubor) return H.chybi;
     if (!FOTO.formaty.includes(soubor.type)) return H.format;
     if (soubor.size > FOTO.maxBajtu) return H.velikost;
+    if (soubor.type === 'image/tiff') return null;   // většina prohlížečů TIFF neotevře, rozměry zkontroluje server
 
     let r;
     try {

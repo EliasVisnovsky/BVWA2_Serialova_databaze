@@ -1,2 +1,6 @@
 .vs/
 *.log
+# databáze a klíč patří do soukromé složky mimo projekt
+/data/
+*.db
+config.local.php

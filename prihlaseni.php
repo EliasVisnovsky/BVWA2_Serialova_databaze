@@ -79,7 +79,7 @@ hlavicka('Přihlášení', null, 'login');
                         </div>
                         <div class="flex-1 form-group">
                             <label class="form-label" for="pfp">Profile Picture</label>
-                            <input type="file" name="pfp" id="pfp" accept="image/jpeg,image/png,image/webp" class="brutal-input py-2.5 cursor-pointer text-white/50" required>
+                            <input type="file" name="pfp" id="pfp" accept="image/jpeg,image/png,image/gif,image/bmp,image/tiff,image/webp" class="brutal-input py-2.5 cursor-pointer text-white/50" required>
                         </div>
                     </div>
                     

@@ -1,0 +1,9 @@
+# Historie gitu a pracovní soubory se nesmí dát stáhnout přes web.
+RedirectMatch 404 "/\.(git|vs|user\.ini)"
+
+# Limity pro nahrání fotky (max. 10 MB), když PHP běží jako modul Apache. Pro CGI/FPM je stejné nastavení v .user.ini.
+<IfModule php_module>
+    php_value upload_max_filesize 10M
+    php_value post_max_size 12M
+    php_value memory_limit 256M
+</IfModule>

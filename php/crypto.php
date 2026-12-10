@@ -5,7 +5,7 @@ const CRYPTO_IV_LEN  = 12;
 const CRYPTO_TAG_LEN = 16;   
 
 /**
- * Načte šifrovací klíč z config.php
+ * Načte šifrovací klíč (config.php ho bere ze soukromé složky mimo projekt)
  */
 function crypto_key(): string
 {
@@ -14,7 +14,7 @@ function crypto_key(): string
         $config = require __DIR__ . '/config.php';
         $key = base64_decode($config['encryption_key'] ?? '', true);
         if ($key === false || strlen($key) !== 32) {
-            throw new RuntimeException('Neplatný šifrovací klíč v config.php (musí být 32 bajtů v base64).');
+            throw new RuntimeException('Neplatný šifrovací klíč v config.local.php (musí být 32 bajtů v base64).');
         }
     }
     return $key;
