@@ -213,12 +213,13 @@ try {
     // seriály + žánry
     $idZanru = $pdo->query('SELECT nazev, id FROM zanry')->fetchAll(PDO::FETCH_KEY_PAIR);
     $epizody = require __DIR__ . '/epizody.php';   // název => [počet sérií, počet epizod]
-    $vlozSerial = $pdo->prepare('INSERT INTO serialy (nazev, popis, rok_vydani, pocet_serii, pocet_epizod, vytvoril_uzivatel_id) VALUES (?, ?, ?, ?, ?, ?)');
+    $plakaty = require __DIR__ . '/plakaty.php';   // název => adresa plakátu z TVMaze
+    $vlozSerial = $pdo->prepare('INSERT INTO serialy (nazev, popis, rok_vydani, pocet_serii, pocet_epizod, plakat_url, vytvoril_uzivatel_id) VALUES (?, ?, ?, ?, ?, ?, ?)');
     $vlozZanr = $pdo->prepare('INSERT INTO serialy_zanry (serial_id, zanr_id) VALUES (?, ?)');
     $idSerialu = [];
     foreach ($serialy as [$nazev, $rok, $zanry, $popis]) {
         [$serii, $epizod] = $epizody[$nazev] ?? [null, null];
-        $vlozSerial->execute([$nazev, $popis, $rok, $serii, $epizod, $idUzivatele['admin']]);
+        $vlozSerial->execute([$nazev, $popis, $rok, $serii, $epizod, $plakaty[$nazev] ?? null, $idUzivatele['admin']]);
         $idSerialu[$nazev] = (int)$pdo->lastInsertId();
         foreach ($zanry as $zanr) {
             if (!isset($idZanru[$zanr])) {

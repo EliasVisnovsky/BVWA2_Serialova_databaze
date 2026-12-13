@@ -110,3 +110,7 @@ prihlaseni.php
 sql/epizody.php, sql/migrace_epizody.php
 - Počty sérií a epizod ukázkových seriálů. Migrace přidá sloupce pocet_serii a pocet_epizod do už existující databáze (php sql/migrace_epizody.php,
   jde spustit opakovaně). Nová databáze je dostane rovnou ze sql/schema.sql a sql/seed.php.
+
+sql/plakaty.php, sql/migrace_plakaty.php
+- Adresy plakátů ukázkových seriálů z TVMaze. Nová databáze je dostane ze sql/seed.php, do už existující je doplní
+  php sql/migrace_plakaty.php (jen seriálům bez plakátu, jde spustit opakovaně).
